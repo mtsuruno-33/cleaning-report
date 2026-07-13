@@ -13,6 +13,7 @@
 
   <style>
     @page { size: A4; margin: 12mm; }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; }
@@ -28,14 +29,27 @@
         break-inside: avoid;
         page-break-inside: avoid;
       }
+
+      /* 追加: 印刷時は画像描画ルールをシンプルにして実機印刷の欠落を回避 */
+      .photo-thumb {
+        aspect-ratio: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        object-fit: contain !important;
+        display: block !important;
+      }
     }
-    input, textarea, button { -webkit-tap-highlight-color: transparent; }
+
+    input, textarea, button, select {
+      -webkit-tap-highlight-color: transparent;
+    }
 
     .photo-thumb {
       width: 100%;
       aspect-ratio: 4 / 3;
       object-fit: cover;
       display: block;
+      background: #fff;
     }
   </style>
 </head>
@@ -192,13 +206,13 @@
 
             <hr class="border-slate-200">
 
-            <!-- 写真登録エリア（撮影/選択の2ボタン） -->
+            <!-- 写真登録エリア -->
             <div class="space-y-3">
               <h2 class="text-sm font-semibold text-slate-800">写真登録エリア（最大10箇所）</h2>
 
               <div class="space-y-4">
                 <div v-for="(item, idx) in state.draft.photos" :key="idx"
-                     class="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                     class="rounded-2xl border border-slate-200 bg-slate-50 p-3 photo-card">
                   <div class="flex items-center justify-between">
                     <div class="text-sm font-semibold text-slate-800">箇所 {{ idx + 1 }}</div>
                   </div>
@@ -230,7 +244,6 @@
                         </div>
                       </div>
 
-                      <!-- hidden inputs -->
                       <input :ref="`beforeCamera_${idx}`" type="file" class="hidden" accept="image/*" capture="environment"
                              @change="onPickImage(idx, 'before', $event)" />
                       <input :ref="`beforeFile_${idx}`" type="file" class="hidden" accept="image/*"
@@ -240,7 +253,7 @@
 
                       <div class="mt-2">
                         <div v-if="item.before.dataUrl" class="rounded-xl overflow-hidden border border-slate-200">
-                          <img :src="item.before.dataUrl" alt="作業前" class="photo-thumb">
+                          <img :src="item.before.dataUrl" alt="作業前" class="photo-thumb" loading="eager" decoding="sync">
                         </div>
                         <div v-else class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
                           画像未選択
@@ -268,7 +281,6 @@
                         </div>
                       </div>
 
-                      <!-- hidden inputs -->
                       <input :ref="`afterCamera_${idx}`" type="file" class="hidden" accept="image/*" capture="environment"
                              @change="onPickImage(idx, 'after', $event)" />
                       <input :ref="`afterFile_${idx}`" type="file" class="hidden" accept="image/*"
@@ -278,7 +290,7 @@
 
                       <div class="mt-2">
                         <div v-if="item.after.dataUrl" class="rounded-xl overflow-hidden border border-slate-200">
-                          <img :src="item.after.dataUrl" alt="作業後" class="photo-thumb">
+                          <img :src="item.after.dataUrl" alt="作業後" class="photo-thumb" loading="eager" decoding="sync">
                         </div>
                         <div v-else class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
                           画像未選択
@@ -290,7 +302,8 @@
               </div>
 
               <p class="text-xs text-slate-500 leading-relaxed">
-                ※ 各写真は「撮影（カメラ起動）」と「選択（ライブラリ）」を分けています。
+                ※ 各写真は「撮影（カメラ起動）」と「選択（ライブラリ）」を分けています。<br>
+                ※ 取り込んだ画像はPDFで消えにくいよう、自動でJPEG化・軽量化しています。
               </p>
             </div>
 
@@ -380,12 +393,12 @@
                   <p class="mt-2 text-sm whitespace-pre-wrap text-slate-800">{{ state.draft.notes.overview || '—' }}</p>
                 </section>
 
-                <section class="border border-slate-200 rounded-xl p-3">
+                <section class="border border-slate-200 rounded-xl p-3 photo-block">
                   <h2 class="text-sm font-semibold text-slate-800">写真（作業前・作業後）</h2>
 
                   <div class="mt-3 grid grid-cols-2 gap-2">
                     <template v-for="(item, idx) in state.draft.photos" :key="'pg'+idx">
-                      <div class="photo-card border border-slate-200 rounded-xl overflow-hidden bg-white">
+                      <div class="border border-slate-200 rounded-xl overflow-hidden bg-white photo-card">
                         <div class="px-2 py-1 bg-slate-50 border-b border-slate-200">
                           <div class="text-[11px] font-semibold text-slate-800 truncate">
                             箇所 {{ idx + 1 }}：{{ item.place || '—' }}
@@ -396,14 +409,14 @@
                           <div class="p-1 border-r border-slate-200">
                             <div class="text-[10px] text-slate-500 mb-1">作業前</div>
                             <div v-if="item.before.dataUrl" class="rounded-md overflow-hidden border border-slate-200">
-                              <img :src="item.before.dataUrl" alt="作業前" class="photo-thumb">
+                              <img :src="item.before.dataUrl" alt="作業前" class="photo-thumb" loading="eager" decoding="sync">
                             </div>
                             <div v-else class="text-[11px] text-slate-400">—</div>
                           </div>
                           <div class="p-1">
                             <div class="text-[10px] text-slate-500 mb-1">作業後</div>
                             <div v-if="item.after.dataUrl" class="rounded-md overflow-hidden border border-slate-200">
-                              <img :src="item.after.dataUrl" alt="作業後" class="photo-thumb">
+                              <img :src="item.after.dataUrl" alt="作業後" class="photo-thumb" loading="eager" decoding="sync">
                             </div>
                             <div v-else class="text-[11px] text-slate-400">—</div>
                           </div>
@@ -435,8 +448,8 @@
 
   <script>
     class App {
-      static masterKey = 'cleaning_report_master_v3';
-      static draftKey  = 'cleaning_report_draft_v3';
+      static masterKey = 'cleaning_report_master_v4';
+      static draftKey  = 'cleaning_report_draft_v4';
 
       static todayISO() {
         const d = new Date();
@@ -483,9 +496,8 @@
         };
       }
 
-      static async readFileAsDataURL(file) {
-        if (!file) return '';
-        return await new Promise((resolve, reject) => {
+      static readFileAsDataURL(file) {
+        return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result || ''));
           reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
@@ -493,8 +505,72 @@
         });
       }
 
+      static loadImage(src) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+          img.src = src;
+        });
+      }
+
+      static async normalizeImageFile(file, maxSize = 1600, quality = 0.85) {
+        if (!file) return '';
+
+        const originalDataUrl = await App.readFileAsDataURL(file);
+        const img = await App.loadImage(originalDataUrl);
+
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+
+        let targetW = w;
+        let targetH = h;
+
+        if (w > h && w > maxSize) {
+          targetW = maxSize;
+          targetH = Math.round((h / w) * maxSize);
+        } else if (h >= w && h > maxSize) {
+          targetH = maxSize;
+          targetW = Math.round((w / h) * maxSize);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx) throw new Error('Canvas初期化に失敗しました');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        return canvas.toDataURL('image/jpeg', quality);
+      }
+
+      static async waitForImagesReady(rootEl) {
+        const images = Array.from(rootEl.querySelectorAll('img'));
+
+        await Promise.all(images.map((img) => {
+          return new Promise((resolve) => {
+            if (img.complete && img.naturalWidth > 0) {
+              if (typeof img.decode === 'function') {
+                img.decode().then(resolve).catch(resolve);
+              } else {
+                resolve();
+              }
+              return;
+            }
+
+            const done = () => resolve();
+            img.addEventListener('load', done, { once: true });
+            img.addEventListener('error', done, { once: true });
+          });
+        }));
+      }
+
       static bootstrap() {
-        const { createApp } = Vue;
+        const { createApp, nextTick } = Vue;
 
         createApp({
           data() {
@@ -571,7 +647,7 @@
                   return;
                 }
 
-                const dataUrl = await App.readFileAsDataURL(file);
+                const dataUrl = await App.normalizeImageFile(file, 1600, 0.85);
 
                 if (!this.state.draft.photos[index]) return;
                 if (which !== 'before' && which !== 'after') return;
@@ -581,7 +657,7 @@
 
                 if (input) input.value = '';
 
-                this.safeSetMessage('info', '画像を読み込みました（プレビューに反映）。');
+                this.safeSetMessage('info', '画像を読み込みました（PDF向けに最適化済み）。');
               } catch (err) {
                 alert('画像の読み込み中にエラーが発生しました。');
                 this.safeSetMessage('error', '画像の読み込みに失敗しました。');
@@ -594,9 +670,16 @@
                 if (rawM) {
                   const m = JSON.parse(rawM);
                   if (m && typeof m === 'object') {
-                    this.state.master.shops = this.normalizeArrayUnique(Array.isArray(m.shops) ? m.shops : this.state.master.shops);
-                    this.state.master.writers = this.normalizeArrayUnique(Array.isArray(m.writers) ? m.writers : this.state.master.writers);
-                    this.state.master.participantsDefault = (typeof m.participantsDefault === 'string') ? m.participantsDefault : this.state.master.participantsDefault;
+                    this.state.master.shops = this.normalizeArrayUnique(
+                      Array.isArray(m.shops) ? m.shops : this.state.master.shops
+                    );
+                    this.state.master.writers = this.normalizeArrayUnique(
+                      Array.isArray(m.writers) ? m.writers : this.state.master.writers
+                    );
+                    this.state.master.participantsDefault =
+                      (typeof m.participantsDefault === 'string')
+                        ? m.participantsDefault
+                        : this.state.master.participantsDefault;
                   }
                 }
 
@@ -634,7 +717,9 @@
                   this.state.draft.date = this.state.draft.date || App.todayISO();
                 }
 
-                if (rawM || rawD) this.safeSetMessage('success', '保存データを復元しました。');
+                if (rawM || rawD) {
+                  this.safeSetMessage('success', '保存データを復元しました。');
+                }
               } catch (err) {
                 alert('保存データの復元に失敗しました。');
                 this.safeSetMessage('error', '復元に失敗しました。');
@@ -659,15 +744,30 @@
               const ok = confirm('今回の報告内容（日付・時間・店舗・写真・作業内容など）を消去します。店舗リスト/参加者/記入者履歴は残ります。よろしいですか？');
               if (!ok) return;
 
-              try { localStorage.removeItem(App.draftKey); } catch (err) {}
+              try {
+                localStorage.removeItem(App.draftKey);
+              } catch (err) {}
 
               this.state.draft = App.createEmptyDraft(App.todayISO());
               this.safeSetMessage('success', '今回の報告内容をクリアしました（マスタ情報は保持）。');
             },
 
-            printReport() {
+            async printReport() {
               try {
+                this.safeSetMessage('info', '印刷用に画像を準備しています…');
+
+                await nextTick();
+
+                const reportEl = document.getElementById('report');
+                if (reportEl) {
+                  await App.waitForImagesReady(reportEl);
+                }
+
+                /* 変更: 実機印刷向けに描画安定待ちを少し長めに */
+                await new Promise(resolve => setTimeout(resolve, 800));
+
                 window.print();
+                this.safeSetMessage('success', '印刷画面を開きました。');
               } catch (err) {
                 alert('印刷の起動に失敗しました。');
                 this.safeSetMessage('error', '印刷の起動に失敗しました。');
